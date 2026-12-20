@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}College profile{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">College administration</p><h1>College profile</h1></div></div>
+<section class="panel form-panel">
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  {% if college.logo_path %}<img class="college-logo" src="{{ url_for('static', filename=college.logo_path) }}" alt="{{ college.college_name }} logo">{% endif %}
+  <form method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>College name<input name="college_name" maxlength="160" required value="{{ request.form.get('college_name', college.college_name) }}"></label>
+    <label>College code<input name="college_code" maxlength="30" pattern="[A-Za-z0-9-]{2,30}" required value="{{ request.form.get('college_code', college.college_code) }}"></label>
+    <label>Official email<input type="email" name="official_email" maxlength="254" required value="{{ request.form.get('official_email', college.official_email) }}"></label>
+    <label>Phone<input name="phone" maxlength="30" value="{{ request.form.get('phone', college.phone or '') }}"></label>
+    <label>Address<textarea name="address" maxlength="1000" rows="3">{{ request.form.get('address', college.address or '') }}</textarea></label>
+    <label>Replace logo/photo (optional)<input type="file" name="logo" accept=".png,.jpg,.jpeg,.webp"><small>PNG, JPG or WebP; maximum 2 MB.</small></label>
+    <button type="submit">Save college profile</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Staff accounts{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">College administration</p><h1>Staff accounts</h1></div></div>
+<section class="panel form-panel">
+  <div class="panel-heading"><h2>Create a staff account</h2><p>Only administrators can create workers and higher authority accounts.</p></div>
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name<input name="full_name" maxlength="100" required></label>
+    <label>Email<input type="email" name="email" maxlength="254" required></label>
+    <label>Role<select name="role" required><option value="">Choose role</option><option value="WORKER">Worker</option><option value="HIGHER_AUTHORITY">Higher Authority</option></select></label>
+    <label>Initial password<input type="password" name="password" minlength="8" required autocomplete="new-password" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}"></label>
+    <small>Password: 8+ characters with uppercase, lowercase, a number, and a special character.</small>
+    <button type="submit">Create account</button>
+  </form>
+</section>
+<section class="panel"><div class="panel-heading"><h2>Existing staff</h2></div>
+  <div class="portal-list">{% for account in accounts %}<article class="portal-row"><div><strong>{{ account.full_name }}</strong><p class="row-meta">{{ account.email }} · {{ account.role|replace('_',' ')|title }}</p></div></article>
+  {% else %}<p class="empty-state">No staff accounts yet.</p>{% endfor %}</div>
+</section>
+{% endblock %}

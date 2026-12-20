@@ -1,6 +1,6 @@
 {% from 'icons.html' import icon %}
-{% set student_mode = request.path.startswith('/student') or (request.endpoint == 'reports.new_report' and request.args.get('student_id')) %}
-{% set preview_id = student_nav_id|default(request.args.get('student_id')) %}
+{% set student_mode = current_user and current_user.role == 'STUDENT' %}
+{% set preview_id = current_user.id if student_mode else none %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -34,14 +34,17 @@
   <div class="app-shell">
     <button class="sidebar-backdrop" type="button" aria-label="Close navigation" data-close-nav></button>
     <aside class="sidebar" id="sidebar">
-      <a class="brand" href="{{ url_for('portals.choose') }}">
-        <img src="{{ url_for('static', filename='img/campusdesk-mark.svg') }}" alt="">
-        <span><strong>CampusDesk</strong><small>Issue &amp; Maintenance</small></span>
+      <a class="brand" href="{{ url_for('auth.home') if current_user else url_for('auth.login') }}">
+        <img src="{{ url_for('static', filename=current_college.logo_path) if current_college and current_college.logo_path else url_for('static', filename='img/campusdesk-mark.svg') }}" alt="{{ current_college.college_name if current_college else 'CampusDesk' }}">
+        <span><strong>{{ current_college.college_name if current_college else 'CampusDesk' }}</strong><small>Issue &amp; Maintenance</small></span>
       </a>
       <nav class="side-nav" aria-label="Main navigation">
-        <p class="nav-label">Portals</p>
-        <a class="side-link {% if request.endpoint == 'portals.choose' %}active{% endif %}" href="{{ url_for('portals.choose') }}">{{ icon('dashboard') }}<span>Choose portal</span></a>
-        {% if student_mode %}
+        {% if not current_user %}
+        <p class="nav-label">Account</p>
+        <a class="side-link" href="{{ url_for('auth.login') }}">{{ icon('user') }}<span>Sign in</span></a>
+        <a class="side-link" href="{{ url_for('auth.student_register') }}">{{ icon('plus') }}<span>Student registration</span></a>
+        <a class="side-link" href="{{ url_for('auth.college_register') }}">{{ icon('dashboard') }}<span>College registration</span></a>
+        {% elif student_mode %}
         <p class="nav-label">Student workspace</p>
         <a class="side-link {% if request.endpoint in ['portals.student','portals.student_detail'] and request.args.get('tab','reports') == 'reports' %}active{% endif %}" href="{{ url_for('portals.student', student_id=preview_id) }}">{{ icon('list') }}<span>My reports</span></a>
         <a class="side-link {% if request.args.get('tab') == 'issues' %}active{% endif %}" href="{{ url_for('portals.student', student_id=preview_id, tab='issues') }}">{{ icon('activity') }}<span>Campus issues</span></a>
@@ -49,16 +52,22 @@
         <a class="side-link {% if request.endpoint == 'portals.notifications' %}active{% endif %}" href="{{ url_for('portals.notifications', student_id=preview_id) }}">{{ icon('bell') }}<span>Notifications</span>{% if unread_count %}<span class="nav-count">{{ unread_count }}</span>{% endif %}</a>
         <a class="side-link {% if request.endpoint == 'community.student_notices' %}active{% endif %}" href="{{ url_for('community.student_notices', student_id=preview_id) }}">{{ icon('activity') }}<span>Service notices</span></a>
         <a class="side-link {% if request.endpoint == 'reports.new_report' %}active{% endif %}" href="{{ url_for('reports.new_report', student_id=preview_id) }}">{{ icon('plus') }}<span>Report a problem</span></a>
-        {% elif request.endpoint != 'portals.choose' %}
+        {% elif current_user.role == 'ADMIN' %}
         <a class="side-link {% if request.endpoint == 'portals.college' %}active{% endif %}" href="{{ url_for('portals.college') }}">{{ icon('user') }}<span>College overview</span></a>
+        <a class="side-link" href="{{ url_for('auth.college_profile') }}">{{ icon('dashboard') }}<span>College profile</span></a>
+        <a class="side-link" href="{{ url_for('auth.student_approvals') }}">{{ icon('list') }}<span>Student approvals</span></a>
+        <a class="side-link" href="{{ url_for('auth.create_staff_account') }}">{{ icon('tools') }}<span>Staff accounts</span></a>
         <a class="side-link {% if request.endpoint in ['community.college_notices','community.notice_form'] %}active{% endif %}" href="{{ url_for('community.college_notices') }}">{{ icon('activity') }}<span>Service notices</span></a>
         <p class="nav-label">Workspace</p>
         {% for endpoint, label, glyph in [('reports.dashboard','Dashboard','dashboard'),('reports.new_report','Report a problem','plus'),('reports.tracking','Report tracking','list')] %}
         <a href="{{ url_for(endpoint) }}" class="side-link {% if request.endpoint == endpoint and not request.args.get('status') %}active{% endif %}" {% if request.endpoint == endpoint and not request.args.get('status') %}aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
         {% endfor %}
-        <p class="nav-label">Operations</p>
-        <a href="{{ url_for('reports.worker_tasks') }}" class="side-link {% if request.endpoint == 'reports.worker_tasks' %}active{% endif %}">{{ icon('tools') }}<span>Worker tasks</span></a>
-        <a href="{{ url_for('reports.dashboard', status='Escalated') }}" class="side-link {% if request.endpoint == 'reports.dashboard' and request.args.get('status') == 'Escalated' %}active{% endif %}">{{ icon('alert') }}<span>Escalations</span></a>
+        {% elif current_user.role == 'WORKER' %}
+        <p class="nav-label">Assigned work</p>
+        <a href="{{ url_for('reports.worker_tasks') }}" class="side-link">{{ icon('tools') }}<span>Worker tasks</span></a>
+        {% else %}
+        <p class="nav-label">Escalations</p>
+        <a href="{{ url_for('reports.authority_escalations') }}" class="side-link">{{ icon('alert') }}<span>Overdue problems</span></a>
         {% endif %}
       </nav>
     </aside>
@@ -66,11 +75,12 @@
       <header class="topbar">
         <div class="topbar-left">
           <button class="menu-toggle icon-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">{{ icon('menu') }}</button>
-          <span class="topbar-title">{{ 'Student portal' if student_mode else 'College portal' if request.endpoint == 'portals.college' else 'Campus workspace' }}</span>
+          <span class="topbar-title">{{ current_college.college_name if current_college else 'CampusDesk' }}</span>
         </div>
         <div class="topbar-right">
-          {% if student_mode and preview_id %}<a class="inbox-button" href="{{ url_for('portals.notifications', student_id=preview_id) }}" aria-label="Notifications, {{ unread_count }} unread">{{ icon('bell', 19) }}{% if unread_count %}<span>{{ unread_count }}</span>{% endif %}</a>{% endif %}
-          <span class="access-label"><span></span>Unrestricted preview</span>
+          {% if student_mode and preview_id %}<a class="inbox-button" href="{{ url_for('portals.notifications') }}" aria-label="Notifications, {{ unread_count }} unread">{{ icon('bell', 19) }}{% if unread_count %}<span>{{ unread_count }}</span>{% endif %}</a>{% endif %}
+          {% if current_user %}<span class="access-label"><span></span>{{ current_user.full_name }} · {{ current_user.role|replace('_',' ')|title }}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="small-button">Sign out</button></form>{% endif %}
         </div>
       </header>
       <main class="main-content" id="main-content">

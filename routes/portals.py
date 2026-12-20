@@ -1,29 +1,24 @@
 from datetime import datetime, timedelta
 
-from flask import Blueprint, abort, redirect, render_template, request, url_for
+from flask import Blueprint, abort, g, redirect, render_template, request, url_for
 
 from community_data import messages_for, recent_messages, service_notices
 from database import db
 from db import execute, query
 from models import Rating, Upvote
 from routes.reports import REPORT_SELECT, change_status, flash, policy_hours, report_by_id
+from routes.auth import roles_required
 
 portals = Blueprint('portals', __name__)
 
 
 def preview_student():
-    if 'campusdesk.preview_student' in request.environ:
-        return request.environ['campusdesk.preview_student']
-    students = query("""SELECT u.id,u.name FROM users u JOIN roles r ON r.id=u.role_id
-                        WHERE r.name='Student' ORDER BY u.name""")
-    if not students:
-        result = students, None
-    else:
-        student_id = request.values.get('student_id', type=int)
-        student = next((person for person in students if person['id'] == student_id), None)
-        result = students, student or students[0]
-    request.environ['campusdesk.preview_student'] = result
-    return result
+    identity = g.get('identity')
+    if not identity or identity['role'] != 'STUDENT':
+        return [], None
+    person = dict(identity)
+    person['name'] = person['full_name']
+    return [person], person
 
 
 @portals.app_context_processor
@@ -45,6 +40,7 @@ def choose():
 
 
 @portals.get('/student')
+@roles_required('STUDENT')
 def student():
     students, person = preview_student()
     tab = request.args.get('tab', 'reports')
@@ -60,8 +56,8 @@ def student():
     issues, voted = [], set()
     if tab == 'issues':
         search = request.args.get('q', '').strip()
-        sql = REPORT_SELECT + " WHERE s.name <> 'Resolved'"
-        params = []
+        sql = REPORT_SELECT + " WHERE s.name <> 'Resolved' AND u.college_id=%s"
+        params = [g.identity['college_id']]
         if search:
             sql += ' AND (r.title LIKE %s OR r.location LIKE %s)'
             params.extend([f'%{search}%', f'%{search}%'])
@@ -74,6 +70,7 @@ def student():
 
 
 @portals.post('/student/issues/<int:report_id>/upvote')
+@roles_required('STUDENT')
 def upvote(report_id):
     _, person = preview_student()
     if not person:
@@ -93,6 +90,7 @@ def upvote(report_id):
 
 
 @portals.get('/student/reports/<int:report_id>')
+@roles_required('STUDENT')
 def student_detail(report_id):
     students, person = preview_student()
     if not person:
@@ -115,14 +113,17 @@ def student_detail(report_id):
 
 
 @portals.get('/student/followed')
+@roles_required('STUDENT')
 def followed():
     _, person = preview_student()
     rows = query(REPORT_SELECT + """ JOIN upvotes follow ON follow.report_id=r.id
-        WHERE follow.user_id=%s ORDER BY r.updated_at DESC, r.id DESC""", (person['id'],)) if person else []
+        WHERE follow.user_id=%s AND u.college_id=%s ORDER BY r.updated_at DESC, r.id DESC""",
+        (person['id'], g.identity['college_id'])) if person else []
     return render_template('portals/followed.html', person=person, rows=rows)
 
 
 @portals.post('/student/issues/<int:report_id>/unfollow')
+@roles_required('STUDENT')
 def unfollow(report_id):
     _, person = preview_student()
     if not person:
@@ -134,6 +135,7 @@ def unfollow(report_id):
 
 
 @portals.get('/student/notifications')
+@roles_required('STUDENT')
 def notifications():
     _, person = preview_student()
     rows = query("""SELECT n.*, r.title FROM notifications n LEFT JOIN reports r ON r.id=n.report_id
@@ -143,6 +145,7 @@ def notifications():
 
 
 @portals.post('/student/notifications/read-all')
+@roles_required('STUDENT')
 def read_all():
     _, person = preview_student()
     if not person:
@@ -154,6 +157,7 @@ def read_all():
 
 
 @portals.post('/student/notifications/<int:notification_id>/open')
+@roles_required('STUDENT')
 def open_notification(notification_id):
     _, person = preview_student()
     if not person:
@@ -170,6 +174,7 @@ def open_notification(notification_id):
 
 
 @portals.post('/student/reports/<int:report_id>/rating')
+@roles_required('STUDENT')
 def student_rating(report_id):
     _, person = preview_student()
     report = report_by_id(report_id)
@@ -189,6 +194,7 @@ def student_rating(report_id):
 
 
 @portals.post('/student/reports/<int:report_id>/escalate')
+@roles_required('STUDENT')
 def student_escalate(report_id):
     _, person = preview_student()
     report = report_by_id(report_id)
@@ -205,6 +211,7 @@ def student_escalate(report_id):
 
 
 @portals.post('/student/reports/<int:report_id>/reopen')
+@roles_required('STUDENT')
 def reopen(report_id):
     _, person = preview_student()
     report = report_by_id(report_id)
@@ -226,6 +233,7 @@ def reopen(report_id):
 
 
 @portals.get('/college')
+@roles_required('ADMIN')
 def college():
     counts = query("""SELECT COUNT(*) AS total,
         COALESCE(SUM(s.name <> 'Resolved'),0) AS active,
@@ -235,26 +243,34 @@ def college():
         COALESCE(SUM(s.name = 'Resolved' AND r.resolved_at <= r.deadline),0) AS on_time,
         COALESCE(SUM(s.name <> 'Resolved' AND r.deadline >= NOW()
                      AND r.deadline < DATE_ADD(NOW(), INTERVAL 24 HOUR)),0) AS due_soon
-        FROM reports r JOIN statuses s ON s.id=r.status_id""", one=True)
+        FROM reports r JOIN statuses s ON s.id=r.status_id
+        JOIN users reporter ON reporter.id=r.reporter_id WHERE reporter.college_id=%s""",
+        (g.identity['college_id'],), one=True)
     resolved = int(counts['resolved'])
     compliance = round(int(counts['on_time']) * 100 / resolved) if resolved else None
-    queue = query(REPORT_SELECT + """ WHERE s.name <> 'Resolved'
-                  ORDER BY is_overdue DESC, r.deadline ASC LIMIT 6""")
+    queue = query(REPORT_SELECT + """ WHERE s.name <> 'Resolved' AND u.college_id=%s
+                  ORDER BY is_overdue DESC, r.deadline ASC LIMIT 6""", (g.identity['college_id'],))
     workload = query("""SELECT u.id,u.name,COUNT(r.id) AS active
         FROM users u JOIN roles role ON role.id=u.role_id
         LEFT JOIN worker_assignments a ON a.worker_id=u.id AND a.ended_at IS NULL
         LEFT JOIN reports r ON r.id=a.report_id
           AND r.status_id <> (SELECT id FROM statuses WHERE name='Resolved')
-        WHERE role.name='Worker' GROUP BY u.id,u.name ORDER BY active DESC,u.name""")
+        WHERE role.name='Worker' AND u.college_id=%s GROUP BY u.id,u.name ORDER BY active DESC,u.name""",
+        (g.identity['college_id'],))
     workers = query("""SELECT u.id,u.name FROM users u JOIN roles r ON r.id=u.role_id
-                       WHERE r.name='Worker' ORDER BY u.name""")
+                       WHERE r.name='Worker' AND u.college_id=%s ORDER BY u.name""",
+                    (g.identity['college_id'],))
     locations = query("""SELECT MIN(TRIM(r.location)) AS location, COUNT(*) AS total,
         SUM(s.name <> 'Resolved') AS active,
         SUM(r.deadline < NOW() AND s.name <> 'Resolved') AS overdue
         FROM reports r JOIN statuses s ON s.id=r.status_id
-        GROUP BY LOWER(TRIM(r.location)) ORDER BY total DESC, overdue DESC, location LIMIT 5""")
-    due_soon = query(REPORT_SELECT + """ WHERE s.name <> 'Resolved' AND r.deadline >= NOW()
-        AND r.deadline < DATE_ADD(NOW(), INTERVAL 24 HOUR) ORDER BY r.deadline LIMIT 5""")
+        JOIN users reporter ON reporter.id=r.reporter_id WHERE reporter.college_id=%s
+        GROUP BY LOWER(TRIM(r.location)) ORDER BY total DESC, overdue DESC, location LIMIT 5""",
+        (g.identity['college_id'],))
+    due_soon = query(REPORT_SELECT + """ WHERE s.name <> 'Resolved' AND u.college_id=%s
+        AND r.deadline >= NOW() AND r.deadline < DATE_ADD(NOW(), INTERVAL 24 HOUR)
+        ORDER BY r.deadline LIMIT 5""", (g.identity['college_id'],))
     return render_template('portals/college.html', counts=counts, compliance=compliance, queue=queue,
                            workload=workload, workers=workers, locations=locations, due_soon=due_soon,
-                           notices=service_notices(limit=3), recent_messages=recent_messages())
+                           notices=service_notices(limit=3),
+                           recent_messages=recent_messages(g.identity['college_id']))

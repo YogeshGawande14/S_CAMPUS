@@ -59,7 +59,9 @@ def add_message(report, author_id, message):
         (report['id'], notice, report['id'], report['id'], author_id))
 
 
-def recent_messages():
+def recent_messages(college_id):
     return query("""SELECT m.*, u.name AS author, r.title FROM report_messages m
         JOIN users u ON u.id=m.author_id JOIN reports r ON r.id=m.report_id
-        ORDER BY m.created_at DESC, m.id DESC LIMIT 5""")
+        JOIN users reporter ON reporter.id=r.reporter_id
+        WHERE reporter.college_id=%s
+        ORDER BY m.created_at DESC, m.id DESC LIMIT 5""", (college_id,))

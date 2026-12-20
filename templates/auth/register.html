@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Student registration{% endblock %}
+{% block content %}
+<section class="panel form-panel auth-panel">
+  <div class="panel-heading"><p class="eyebrow">Student access</p><h1>Create a student account</h1></div>
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  {% if session.get('verify_email') %}<p><a href="{{ url_for('auth.verify_email', email=session.get('verify_email')) }}">Verify or resend your email code</a></p>{% endif %}
+  {% if error and 'account was created' in error %}
+  <form method="post" action="{{ url_for('auth.resend_verification') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="email" value="{{ request.form.get('email','') }}">
+    <button class="secondary">Resend verification code</button>
+  </form>
+  {% endif %}
+  <form method="post" class="stack" id="student-registration">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name<input name="full_name" maxlength="100" required autocomplete="name" value="{{ request.form.get('full_name','') }}"></label>
+    <label>College<select name="college_id" required><option value="">Select college</option>
+      {% for college in colleges %}<option value="{{ college.id }}" {% if request.form.get('college_id') == college.id|string %}selected{% endif %}>{{ college.college_name }}</option>{% endfor %}
+    </select></label>
+    <label>Class<input name="student_class" maxlength="100" placeholder="FY MCA - Div B" required value="{{ request.form.get('student_class','') }}"></label>
+    <label>Roll No / College ID<input name="roll_no" maxlength="60" required value="{{ request.form.get('roll_no','') }}"></label>
+    <label>Email<input type="email" name="email" maxlength="254" required autocomplete="email" value="{{ request.form.get('email','') }}"></label>
+    <label>Password<input type="password" name="password" minlength="8" required autocomplete="new-password" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}"></label>
+    <label>Confirm password<input type="password" name="confirm_password" minlength="8" required autocomplete="new-password"></label>
+    <small>Password: 8+ characters with uppercase, lowercase, a number, and a special character.</small>
+    <button type="submit">Register</button>
+  </form>
+  <p>Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a>.</p>
+</section>
+<script>
+  document.getElementById('student-registration').addEventListener('submit', function (event) {
+    var password = this.elements.password.value;
+    if (password !== this.elements.confirm_password.value) {
+      event.preventDefault();
+      this.elements.confirm_password.setCustomValidity('Passwords do not match.');
+      this.elements.confirm_password.reportValidity();
+    } else {
+      this.elements.confirm_password.setCustomValidity('');
+    }
+  });
+</script>
+{% endblock %}

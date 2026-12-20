@@ -25,14 +25,12 @@
         {% if workers and not r.worker and r.status != 'Resolved' %}
         <details class="quick-assign"><summary class="small-button">Assign</summary>
           <form method="post" action="{{ url_for('reports.assign', report_id=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label>Worker<select name="worker_id" required><option value="">Choose</option>
               {% for w in workers %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
             </select></label><button class="small-button">Save</button>
           </form>
         </details>
-        {% endif %}
-        {% if r.is_overdue and r.status != 'Escalated' %}
-        <a class="small-button" href="{{ url_for('reports.detail', report_id=r.id) }}#escalation">Escalate</a>
         {% endif %}
       </td>
     </tr>

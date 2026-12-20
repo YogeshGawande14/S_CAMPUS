@@ -10,9 +10,6 @@
 {% if person %}
 <div class="student-context">
   <div class="worker-name"><span class="avatar">{{ person.name.split()[0][0] }}{{ person.name.split()[-1][0] if person.name.split()|length > 1 else '' }}</span><strong>{{ person.name }}</strong></div>
-  <form method="get" class="student-switch"><label>Sample student<select name="student_id" onchange="this.form.submit()">
-    {% for p in students %}<option value="{{ p.id }}" {% if p.id == person.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
-  </select></label><input type="hidden" name="tab" value="{{ tab }}"><noscript><button>Switch</button></noscript></form>
 </div>
 <section class="metrics portal-metrics" aria-label="Your report summary">
   {% for key, label, glyph in [('active','Active','activity'),('overdue','Overdue','clock'),('resolved','Resolved','check')] %}
@@ -28,7 +25,7 @@
   {% if tab == 'issues' %}
   <div class="panel-heading"><h2>Open campus issues</h2><p>Check existing reports before submitting a duplicate. Upvoting also follows the issue for updates.</p></div>
   <form method="get" class="filters issue-search">
-    <input type="hidden" name="student_id" value="{{ person.id }}"><input type="hidden" name="tab" value="issues">
+    <input type="hidden" name="tab" value="issues">
     <label>Search title or location<input name="q" value="{{ q }}" placeholder="For example, Lab 204"></label><button class="secondary">Search</button>
   </form>
   <div class="portal-list">
@@ -39,7 +36,7 @@
         <div class="row-badges">{{ badge(r) }} {{ severity(r.severity) }}</div></div>
       {% if r.reporter_id == person.id %}<span class="muted">Your report</span>
       {% elif r.id in voted %}<span class="badge resolved">Upvoted</span>
-      {% else %}<form method="post" action="{{ url_for('portals.upvote', report_id=r.id) }}"><input type="hidden" name="student_id" value="{{ person.id }}"><button class="secondary">I'm affected too</button></form>{% endif %}
+      {% else %}<form method="post" action="{{ url_for('portals.upvote', report_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary">I'm affected too</button></form>{% endif %}
     </article>
     {% else %}<div class="empty-state">No open issues match your search.</div>{% endfor %}
   </div>
@@ -58,5 +55,5 @@
   </div>
   {% endif %}
 </section>
-{% else %}<div class="empty-state">No sample students are available. Load the sample data first.</div>{% endif %}
+{% else %}<div class="empty-state">Student profile is unavailable. Contact your college administrator.</div>{% endif %}
 {% endblock %}
