@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% block title %}Service notices{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Campus services</p><h1>Service notices</h1></div>
+  {% if not student_view %}<a class="button" href="{{ url_for('community.notice_form') }}">{{ icon('plus', 17) }} Publish notice</a>{% endif %}</div>
+{% set endpoint = 'community.student_notices' if student_view else 'community.college_notices' %}
+<nav class="portal-tabs" aria-label="Notice views">
+  <a class="{{ 'selected' if not ended }}" href="{{ url_for(endpoint, student_id=person.id if person else none) }}">Current and upcoming</a>
+  <a class="{{ 'selected' if ended }}" href="{{ url_for(endpoint, view='past', student_id=person.id if person else none) }}">Past notices</a>
+</nav>
+<div class="notice-cards">
+  {% for n in notices %}<article class="panel service-card">
+    <div class="heading-split"><div><span class="badge notice-state {{ n.state|lower|replace(' ','-') }}">{{ n.state }}</span><h2>{{ n.title }}</h2></div></div>
+    <p class="notice-location">{{ icon('pin', 16) }} {{ n.location }}</p>
+    <p class="multiline">{{ n.details }}</p>
+    <dl class="facts"><div><dt>Starts</dt><dd>{{ n.starts_at.strftime('%d %b %Y, %H:%M') }}</dd></div>
+      <div><dt>Expected restoration</dt><dd>{{ n.expected_end_at.strftime('%d %b %Y, %H:%M') }}</dd></div></dl>
+    {% if n.workaround %}<div class="workaround"><strong>Alternative arrangement</strong><p class="multiline">{{ n.workaround }}</p></div>{% endif %}
+    {% if n.report_id %}<p class="notice-related">Related report
+      {% if not student_view %}<a data-drawer href="{{ url_for('reports.detail', report_id=n.report_id) }}">#{{ n.report_id }} · {{ n.report_title }}</a>
+      {% else %}<span>#{{ n.report_id }} · {{ n.report_title }}</span>{% endif %}</p>{% endif %}
+    <p class="row-meta">Posted by {{ n.author }}{% if n.ended_at %} · Closed {{ n.ended_at.strftime('%d %b %Y, %H:%M') }}{% endif %}</p>
+    {% if not student_view and not ended %}<div class="heading-actions notice-actions">
+      <a class="small-button" href="{{ url_for('community.notice_form', notice_id=n.id) }}">Edit notice</a>
+      <form method="post" action="{{ url_for('community.end_notice', notice_id=n.id) }}" data-confirm="Close this notice?"><button class="small-button">Close notice</button></form>
+    </div>{% endif %}
+  </article>{% else %}<div class="empty-state">{{ 'No past notices.' if ended else 'No current or upcoming service notices.' }}</div>{% endfor %}
+</div>
+{% endblock %}

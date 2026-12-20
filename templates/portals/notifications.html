@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Student portal</p><h1>Notifications</h1></div>
+  {% if person and unread_count %}<form method="post" action="{{ url_for('portals.read_all') }}"><input type="hidden" name="student_id" value="{{ person.id }}"><button class="secondary">Mark all as read</button></form>{% endif %}</div>
+<section class="panel"><div class="panel-heading"><h2>{{ person.name if person else 'Sample student' }}</h2><p>{{ unread_count }} unread · Updates for your reports and followed issues</p></div>
+  {% for n in rows %}<article class="portal-row notification-row {{ 'unread' if not n.read_at }}"><div>
+    <strong>{{ n.message }}</strong><p class="row-meta">{{ n.created_at.strftime('%d %b %Y, %H:%M') }} · {{ 'Read' if n.read_at else 'Unread' }}</p></div>
+    <form method="post" action="{{ url_for('portals.open_notification', notification_id=n.id) }}"><input type="hidden" name="student_id" value="{{ person.id }}"><button class="secondary">{{ 'Open report' if n.report_id else 'Mark as read' }}</button></form>
+  </article>{% else %}<div class="empty-state">No notifications yet.</div>{% endfor %}
+</section>
+{% endblock %}

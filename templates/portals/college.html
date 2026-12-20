@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% from 'macros.html' import table %}
+{% block title %}College overview{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">College admin portal</p><h1>Campus overview</h1></div>
+  <div class="heading-actions"><a class="button secondary" href="{{ url_for('reports.export_csv') }}">{{ icon('download', 17) }} Export CSV</a>
+    <a class="button" href="{{ url_for('reports.new_report') }}">{{ icon('plus', 17) }} Report a problem</a></div>
+</div>
+<section class="metrics" aria-label="Campus report summary">
+  {% for key, label, glyph in [('active','Active','activity'),('overdue','Overdue','clock'),('escalated','Escalated','alert'),('resolved','Resolved','check')] %}
+  <div class="metric metric-{{ key }}"><span class="metric-icon">{{ icon(glyph, 20) }}</span><span>{{ label }}</span><strong>{{ counts[key] }}</strong></div>
+  {% endfor %}
+</section>
+{% with student_view=false %}{% include 'community/notice_strip.html' %}{% endwith %}
+<div class="college-insights">
+  <section class="panel compliance-panel"><p class="eyebrow">Service levels</p><h2>Resolved on time</h2>
+    <strong class="compliance-number">{{ (compliance|string + '%') if compliance is not none else 'No data' }}</strong>
+    <p class="muted">{{ counts.on_time }} of {{ counts.resolved }} resolved reports met their deadline.</p>
+  </section>
+  <section class="panel workload-panel"><div class="panel-heading"><h2>Worker workload</h2><p>Current unresolved assignments</p></div>
+    {% for w in workload %}<div class="workload-row"><span class="worker-name"><span class="avatar">{{ w.name.split()[0][0] }}{{ w.name.split()[-1][0] if w.name.split()|length > 1 else '' }}</span>{{ w.name }}</span><strong>{{ w.active }}</strong></div>
+    {% else %}<p class="muted">No workers found.</p>{% endfor %}
+  </section>
+</div>
+<section class="panel">
+  <div class="panel-heading heading-split"><div><h2>Priority queue</h2><p>Overdue reports first, followed by the nearest deadlines.</p></div>
+    <a class="small-button" href="{{ url_for('reports.dashboard') }}">All reports {{ icon('arrow', 15) }}</a></div>
+  {{ table(queue, workers) }}
+</section>
+<div class="insight-grid">
+  <section class="panel"><div class="panel-heading"><h2>Most reported locations</h2><p>All reports, grouped by location</p></div>
+    {% for place in locations %}<div class="insight-row"><div><a class="report-link" href="{{ url_for('reports.dashboard', q=place.location) }}">{{ place.location }}</a>
+      <small>{{ place.active }} active · {{ place.overdue }} overdue</small></div><strong class="count-chip">{{ place.total }}</strong></div>
+    {% else %}<p class="muted">No reports yet.</p>{% endfor %}
+  </section>
+  <section class="panel"><div class="panel-heading"><h2>Due in the next 24 hours</h2><p>{{ counts.due_soon }} unresolved reports</p></div>
+    {% for r in due_soon %}<div class="insight-row"><div><a class="report-link" data-drawer href="{{ url_for('reports.detail', report_id=r.id) }}">{{ r.title }}</a>
+      <small>#{{ r.id }} · {{ r.location }}</small></div><span class="sla" data-deadline="{{ r.deadline.timestamp() }}">{{ r|sla_label }}</span></div>
+    {% else %}<p class="muted">Nothing is due in the next 24 hours.</p>{% endfor %}
+  </section>
+</div>
+<section class="panel conversation-summary"><div class="panel-heading"><h2>Recent report conversations</h2><p>Latest messages from students and the college team</p></div>
+  {% for m in recent_messages %}<div class="insight-row"><div><a class="report-link" data-drawer href="{{ url_for('reports.detail', report_id=m.report_id) }}">{{ m.title }}</a>
+    <small>{{ m.author }} · {{ m.created_at.strftime('%d %b %Y, %H:%M') }}</small><p class="message-excerpt">{{ m.message }}</p></div></div>
+  {% else %}<p class="muted">No conversation updates yet.</p>{% endfor %}
+</section>
+{% endblock %}

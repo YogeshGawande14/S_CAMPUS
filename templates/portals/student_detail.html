@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import badge, severity %}
+{% from 'icons.html' import icon %}
+{% block title %}Report #{{ report.id }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('portals.student', student_id=person.id, tab='reports' if report.reporter_id == person.id else 'issues') }}">{{ icon('arrow', 16) }} Back to {{ 'my reports' if report.reporter_id == person.id else 'campus issues' }}</a>
+<div class="page-heading"><div><p class="eyebrow">Report #{{ report.id }}</p><h1>{{ report.title }}</h1></div><div class="row-badges">{{ badge(report) }} {{ severity(report.severity) }}</div></div>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Problem details</h2>
+    <dl class="facts">
+      <div><dt>Location</dt><dd>{{ report.location }}</dd></div>
+      <div><dt>Category</dt><dd>{{ report.category }} / {{ report.subcategory }}</dd></div>
+      <div><dt>Worker</dt><dd>{{ report.worker or 'Not assigned yet' }}</dd></div>
+      <div><dt>People affected</dt><dd>{{ report.upvote_count }} upvotes</dd></div>
+      <div><dt>Deadline</dt><dd>{{ report.deadline.strftime('%d %b %Y, %H:%M') }} <span class="sla {{ 'sla-late' if report.is_overdue else 'sla-closed' if report.status == 'Resolved' }}" {% if report.status != 'Resolved' %}data-deadline="{{ report.deadline.timestamp() }}"{% endif %}>{{ report|sla_label }}</span></dd></div>
+    </dl>
+    <h3>Description</h3><p class="multiline">{{ report.description }}</p>
+    <h3>Photos</h3>
+    <div class="photo-grid">{% for kind in ['Before', 'After'] %}<div><h4>{{ kind }}</h4>
+      {% for img in images if img.photo_kind == kind %}<a href="{{ url_for('reports.uploaded_image', filename=img.filename) }}"><img class="report-image" src="{{ url_for('reports.uploaded_image', filename=img.filename) }}" alt="{{ kind }} repair photo"></a>
+      {% else %}<div class="photo-empty">{{ icon('image', 22) }}<small>No {{ kind|lower }} photo added</small></div>{% endfor %}
+    </div>{% endfor %}</div>
+    <h3>Activity timeline</h3>
+    <ol class="timeline">{% for h in history %}<li><strong>{{ h.status }}</strong>{% if h.note %} · {{ h.note }}{% endif %}<small>{{ h.created_at.strftime('%d %b %Y, %H:%M') }}{% if h.actor %} · {{ h.actor }}{% endif %}</small></li>{% else %}<li>No updates yet.</li>{% endfor %}</ol>
+    {% with student_view=true %}{% include 'community/conversation.html' %}{% endwith %}
+  </section>
+  <aside class="panel actions">
+    <h2>Next steps</h2>
+    {% if report.reporter_id == person.id and report.is_overdue and report.status != 'Escalated' %}
+    <form class="stack" method="post" action="{{ url_for('portals.student_escalate', report_id=report.id) }}">
+      <input type="hidden" name="student_id" value="{{ person.id }}"><h3>Contact Higher Authority</h3>
+      <label>Reason<textarea name="reason" required rows="3"></textarea></label><button>Send escalation</button>
+    </form>
+    {% elif report.status == 'Escalated' %}<p class="muted">This report has been escalated for review.</p>{% endif %}
+    {% if report.reporter_id == person.id and report.status == 'Resolved' %}
+    <form class="stack" method="post" action="{{ url_for('portals.student_rating', report_id=report.id) }}">
+      <input type="hidden" name="student_id" value="{{ person.id }}"><h3>Rate the resolution</h3>
+      <fieldset class="stars"><legend>Rating</legend>{% for n in range(1,6) %}<label><input type="radio" name="rating" value="{{ n }}" required {% if report.rating == n %}checked{% endif %}> {{ n }} {{ icon('star', 14) }}</label>{% endfor %}</fieldset>
+      <label>Comment (optional)<textarea name="rating_note" rows="3">{{ report.rating_note or '' }}</textarea></label><button>Save rating</button>
+    </form>
+    {% if can_reopen %}<form class="stack" method="post" action="{{ url_for('portals.reopen', report_id=report.id) }}">
+      <input type="hidden" name="student_id" value="{{ person.id }}"><h3>Reopen report</h3><p class="muted">Available for 48 hours after resolution.</p>
+      <label>What still needs attention?<textarea name="note" rows="3" required></textarea></label><button class="secondary">Reopen report</button>
+    </form>{% endif %}
+    {% elif report.reporter_id != person.id %}
+      {% if following %}<p class="muted">You are following this campus issue.</p>
+      <form method="post" action="{{ url_for('portals.unfollow', report_id=report.id) }}"><input type="hidden" name="student_id" value="{{ person.id }}"><button class="secondary">Stop following</button></form>
+      {% elif report.status != 'Resolved' %}<p class="muted">Upvote this issue to receive status updates.</p>
+      <form method="post" action="{{ url_for('portals.upvote', report_id=report.id) }}"><input type="hidden" name="student_id" value="{{ person.id }}"><button class="secondary">I'm affected too</button></form>{% endif %}
+    {% elif report.status != 'Escalated' and not report.is_overdue %}<p class="muted">The college team is tracking this report against its deadline.</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% macro badge(report) -%}
+  <span class="badge {{ report.status|lower|replace(' ','-') }}">{{ report.status }}</span>
+  {% if report.is_overdue %}<span class="badge overdue">Overdue</span>{% endif %}
+{%- endmacro %}
+{% macro severity(value) -%}
+  <span class="badge severity-{{ value|lower }}">{{ value }}</span>
+{%- endmacro %}
+{% macro table(rows, workers=none) -%}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Report</th><th>Category</th><th>Severity</th><th>Status</th><th>Deadline</th><th>Worker</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td data-label="Report"><a class="report-link" data-drawer href="{{ url_for('reports.detail', report_id=r.id) }}">{{ r.title }}</a><small>#{{ r.id }} · {{ r.location }}</small></td>
+      <td data-label="Category">{{ r.category }}<small>{{ r.subcategory }}</small></td>
+      <td data-label="Severity">{{ severity(r.severity) }}</td>
+      <td data-label="Status">{{ badge(r) }}</td>
+      <td data-label="Deadline" class="nowrap">{{ r.deadline.strftime('%d %b %Y, %H:%M') }}<br>
+        <span class="sla {{ 'sla-late' if r.is_overdue else 'sla-closed' if r.status == 'Resolved' else '' }}" {% if r.status != 'Resolved' %}data-deadline="{{ r.deadline.timestamp() }}"{% endif %}>{{ r|sla_label }}</span>
+      </td>
+      <td data-label="Worker" class="nowrap">{% if r.worker %}<span class="worker-name"><span class="avatar" aria-hidden="true">{{ r.worker.split()[0][0] }}{% if r.worker.split()|length > 1 %}{{ r.worker.split()[-1][0] }}{% endif %}</span>{{ r.worker }}</span>{% else %}<span class="muted">Unassigned</span>{% endif %}</td>
+      <td data-label="Actions" class="action-cell">
+        <a class="small-button" data-drawer href="{{ url_for('reports.detail', report_id=r.id) }}">View</a>
+        {% if workers and not r.worker and r.status != 'Resolved' %}
+        <details class="quick-assign"><summary class="small-button">Assign</summary>
+          <form method="post" action="{{ url_for('reports.assign', report_id=r.id) }}">
+            <label>Worker<select name="worker_id" required><option value="">Choose</option>
+              {% for w in workers %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+            </select></label><button class="small-button">Save</button>
+          </form>
+        </details>
+        {% endif %}
+        {% if r.is_overdue and r.status != 'Escalated' %}
+        <a class="small-button" href="{{ url_for('reports.detail', report_id=r.id) }}#escalation">Escalate</a>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="empty">No reports found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{%- endmacro %}

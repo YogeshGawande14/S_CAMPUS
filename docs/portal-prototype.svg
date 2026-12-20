@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="850" viewBox="0 0 1280 850">
+  <rect width="1280" height="850" fill="#e6e9eb"/>
+  <g font-family="Arial, sans-serif" fill="#233244">
+    <text x="40" y="38" font-size="21" font-weight="bold">Campus Reports · Portal screens</text>
+    <text x="40" y="64" font-size="14" fill="#526477">Tech Titans · MES IMCC</text>
+    <g transform="translate(40 94)">
+      <text y="-10" font-size="14" font-weight="bold">Dashboard</text>
+      <rect width="580" height="340" fill="#f3f4f2" stroke="#aebbc7"/>
+      <rect width="580" height="48" fill="#fff"/>
+      <rect width="580" height="4" fill="#193c5a"/>
+      <rect x="16" y="12" width="40" height="26" fill="#193c5a"/>
+      <text x="20" y="29" fill="#fff" font-size="10" font-weight="bold">IMCC</text>
+      <text x="66" y="25" font-size="16" font-weight="bold">Campus Reports</text>
+      <rect y="48" width="580" height="32" fill="#193c5a"/>
+      <text x="16" y="69" fill="#fff" font-size="11">Dashboard　　 Report a problem　　 Tracking　　 Worker tasks</text>
+      <text x="16" y="112" font-size="21" font-weight="bold">Reports dashboard</text>
+      <rect x="16" y="126" width="548" height="55" fill="#fff" stroke="#ccd4dc"/>
+      <text x="28" y="146" font-size="11">Total reports</text><text x="28" y="169" font-size="19" font-weight="bold">3</text>
+      <text x="165" y="146" font-size="11">Active</text><text x="165" y="169" font-size="19" font-weight="bold">3</text>
+      <text x="300" y="146" font-size="11">Overdue</text><text x="300" y="169" font-size="19" font-weight="bold">1</text>
+      <text x="435" y="146" font-size="11">Escalated</text><text x="435" y="169" font-size="19" font-weight="bold">0</text>
+      <rect x="16" y="194" width="548" height="130" fill="#fff" stroke="#ccd4dc"/>
+      <text x="28" y="215" font-size="15" font-weight="bold">All reports</text>
+      <rect x="28" y="225" width="524" height="24" fill="#e9edf0"/>
+      <text x="36" y="241" font-size="11">Report　　　　　　　　　　　　 Severity　　 Status</text>
+      <text x="36" y="270" font-size="11">Projector cable loose in Lab 204　　　　 Medium　　 Open</text>
+      <path d="M28 280H552" stroke="#ccd4dc"/>
+      <text x="36" y="300" font-size="11">Water cooler leaking near B-Wing　　　　 High　　　 Overdue</text>
+    </g>
+    <g transform="translate(660 94)">
+      <text y="-10" font-size="14" font-weight="bold">Report form</text>
+      <rect width="580" height="340" fill="#f3f4f2" stroke="#aebbc7"/>
+      <rect width="580" height="48" fill="#fff"/><rect width="580" height="4" fill="#193c5a"/>
+      <text x="16" y="29" font-size="16" font-weight="bold">IMCC　 Campus Reports</text>
+      <rect y="48" width="580" height="32" fill="#193c5a"/>
+      <text x="16" y="69" fill="#fff" font-size="11">Dashboard　　 Report a problem　　 Tracking　　 Worker tasks</text>
+      <text x="16" y="112" font-size="21" font-weight="bold">Report a problem</text>
+      <rect x="16" y="125" width="350" height="198" fill="#fff" stroke="#ccd4dc"/>
+      <g font-size="11">
+        <text x="28" y="143">Problem title</text><rect x="28" y="148" width="324" height="23" fill="#fff" stroke="#aebbc7"/>
+        <text x="36" y="164">Ceiling fan regulator broken</text>
+        <text x="28" y="187">Location</text><rect x="28" y="192" width="324" height="23" fill="#fff" stroke="#aebbc7"/>
+        <text x="36" y="208">Classroom 302</text>
+        <text x="28" y="231">Category and subcategory</text><rect x="28" y="236" width="324" height="23" fill="#fff" stroke="#aebbc7"/>
+        <text x="36" y="252">Electrical / Fans</text>
+      </g>
+      <rect x="28" y="279" width="100" height="29" fill="#193c5a"/>
+      <text x="38" y="298" font-size="12" fill="#fff">Submit report</text>
+    </g>
+    <g transform="translate(40 490)">
+      <text y="-10" font-size="14" font-weight="bold">Report details</text>
+      <rect width="580" height="320" fill="#f3f4f2" stroke="#aebbc7"/>
+      <text x="16" y="32" font-size="12" fill="#526477">Report #2</text>
+      <text x="16" y="58" font-size="18" font-weight="bold">Water cooler leaking near B-Wing corridor</text>
+      <rect x="16" y="75" width="340" height="230" fill="#fff" stroke="#ccd4dc"/>
+      <text x="28" y="99" font-size="15" font-weight="bold">Problem details</text>
+      <text x="28" y="127" font-size="12">Location　 B-Wing corridor</text>
+      <text x="28" y="150" font-size="12">Category　 Plumbing / Water coolers</text>
+      <text x="28" y="173" font-size="12">Severity　 High</text>
+      <text x="28" y="210" font-size="15" font-weight="bold">Activity</text>
+      <text x="28" y="235" font-size="12">In Progress · Assigned to worker</text>
+      <rect x="370" y="75" width="194" height="230" fill="#fff" stroke="#ccd4dc"/>
+      <text x="382" y="99" font-size="15" font-weight="bold">Workflow actions</text>
+      <text x="382" y="130" font-size="12">Contact Higher Authority</text>
+      <rect x="382" y="140" width="168" height="68" fill="#fff" stroke="#aebbc7"/>
+      <rect x="382" y="220" width="100" height="28" fill="#193c5a"/>
+      <text x="392" y="239" font-size="12" fill="#fff">Send escalation</text>
+    </g>
+    <g transform="translate(660 490)">
+      <text y="-10" font-size="14" font-weight="bold">Worker tasks</text>
+      <rect width="580" height="320" fill="#f3f4f2" stroke="#aebbc7"/>
+      <text x="16" y="36" font-size="21" font-weight="bold">Worker tasks</text>
+      <rect x="16" y="55" width="548" height="248" fill="#fff" stroke="#ccd4dc"/>
+      <text x="28" y="80" font-size="12">Worker</text>
+      <rect x="28" y="86" width="240" height="26" fill="#fff" stroke="#aebbc7"/>
+      <text x="38" y="104" font-size="12">Ramesh More</text>
+      <rect x="28" y="134" width="524" height="26" fill="#e9edf0"/>
+      <text x="38" y="151" font-size="12">Report　　　　　　　　　　　　　　　 Status</text>
+      <text x="38" y="185" font-size="12">Water cooler leaking near B-Wing corridor　　 In Progress</text>
+      <path d="M28 197H552" stroke="#ccd4dc"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit notice' if notice else 'Publish notice' }}{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Campus services</p><h1>{{ 'Edit service notice' if notice else 'Publish service notice' }}</h1></div></div>
+<section class="panel form-panel"><form class="stack" method="post">
+  <label>Notice title<input name="title" maxlength="160" required value="{{ request.form.get('title', notice.title if notice else '') }}" placeholder="Water supply interruption in B-Wing"></label>
+  <label>Affected location<input name="location" maxlength="160" required value="{{ request.form.get('location', notice.location if notice else '') }}" placeholder="B-Wing"></label>
+  <label>What is happening?<textarea name="details" maxlength="5000" rows="4" required>{{ request.form.get('details', notice.details if notice else '') }}</textarea></label>
+  <div class="form-grid"><label>Starts<input type="datetime-local" name="starts_at" required value="{{ request.form.get('starts_at', notice.starts_at.strftime('%Y-%m-%dT%H:%M') if notice else '') }}"></label>
+    <label>Expected restoration<input type="datetime-local" name="expected_end_at" required value="{{ request.form.get('expected_end_at', notice.expected_end_at.strftime('%Y-%m-%dT%H:%M') if notice else '') }}"></label></div>
+  <label>Alternative arrangement (optional)<textarea name="workaround" maxlength="2000" rows="3">{{ request.form.get('workaround', notice.workaround or '' if notice else '') }}</textarea></label>
+  <label>Related report (optional)<select name="report_id"><option value="">None</option>
+    {% for r in reports %}<option value="{{ r.id }}" {% if request.form.get('report_id', notice.report_id|string if notice and notice.report_id else '') == r.id|string %}selected{% endif %}>#{{ r.id }} · {{ r.title }}</option>{% endfor %}</select></label>
+  {% if not notice %}<label>Posted by<select name="created_by" required><option value="">Choose an admin</option>
+    {% for a in admins %}<option value="{{ a.id }}" {% if request.form.get('created_by') == a.id|string %}selected{% endif %}>{{ a.name }}</option>{% endfor %}</select></label>{% endif %}
+  <div class="form-footer"><a class="button secondary" href="{{ url_for('community.college_notices') }}">Cancel</a><button>{{ 'Save changes' if notice else 'Publish notice' }}</button></div>
+</form></section>
+{% endblock %}

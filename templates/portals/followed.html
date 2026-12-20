@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import badge, severity %}
+{% block title %}Followed issues{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Student portal</p><h1>Followed issues</h1></div>
+  {% if person %}<a class="button secondary" href="{{ url_for('portals.student', student_id=person.id, tab='issues') }}">Browse campus issues</a>{% endif %}</div>
+<section class="panel"><div class="panel-heading"><h2>{{ person.name if person else 'Sample student' }}</h2><p>Issues you upvoted appear here. Status changes also appear in your notifications.</p></div>
+  {% for r in rows %}<article class="portal-row"><div>
+    <a class="report-link" href="{{ url_for('portals.student_detail', report_id=r.id, student_id=person.id) }}">{{ r.title }}</a>
+    <p class="row-meta">#{{ r.id }} · {{ r.location }} · {{ r.upvote_count }} upvotes</p>
+    <div class="row-badges">{{ badge(r) }} {{ severity(r.severity) }}</div></div>
+    <form method="post" action="{{ url_for('portals.unfollow', report_id=r.id) }}"><input type="hidden" name="student_id" value="{{ person.id }}"><button class="secondary">Stop following</button></form>
+  </article>{% else %}<div class="empty-state">No followed issues yet. Upvote an open campus issue to follow it.</div>{% endfor %}
+</section>
+{% endblock %}

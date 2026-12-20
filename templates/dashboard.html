@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import table %}
+{% from 'icons.html' import icon %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Campus operations</p><h1>Reports dashboard</h1></div>
+  <div class="heading-actions">
+    <a class="button secondary" href="{{ url_for('reports.export_csv', q=q, status=selected_status, category=selected_category) }}">{{ icon('download', 17) }} Export CSV</a>
+    <a class="button" href="{{ url_for('reports.new_report') }}">{{ icon('plus', 17) }} Report a problem</a>
+  </div>
+</div>
+<section class="metrics" aria-label="Report summary">
+  {% for key, label, glyph in [('active','Active','activity'), ('overdue','Overdue','clock'), ('escalated','Escalated','alert'), ('resolved','Resolved','check')] %}
+  <div class="metric metric-{{ key }}">
+    <span class="metric-icon">{{ icon(glyph, 20) }}</span>
+    <span>{{ label }}</span><strong>{{ counts[key] }}</strong>
+  </div>
+  {% endfor %}
+</section>
+<section class="analytics" aria-label="Report analytics">
+  <div class="panel chart-panel"><h2>Reports by category</h2><div class="chart-area"><canvas id="category-chart" aria-label="Reports by category" role="img"></canvas></div></div>
+  <div class="panel chart-panel"><h2>Status breakdown</h2><div class="chart-area"><canvas id="status-chart" aria-label="Status breakdown" role="img"></canvas></div></div>
+  <script id="chart-data" type="application/json">{{ {'categories': category_counts, 'statuses': status_counts}|tojson }}</script>
+</section>
+<section class="panel">
+  <h2>All reports</h2>
+  <form class="filters" method="get">
+    <label>Search<input name="q" value="{{ q }}" placeholder="Title, location or ID"></label>
+    <label>Status<select name="status">
+      <option value="">All statuses</option>
+      {% for item in statuses %}
+      <option {% if item == selected_status %}selected{% endif %}>{{ item }}</option>
+      {% endfor %}
+    </select></label>
+    <label>Category<select name="category"><option value="">All categories</option>
+      {% for c in categories %}<option value="{{ c.id }}" {% if c.id|string == selected_category %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select></label>
+    <button type="submit">Filter</button>
+    <a class="text-link" href="{{ url_for('reports.dashboard') }}">Clear</a>
+  </form>
+  {{ table(rows, workers) }}
+  <div class="pagination">
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page > 1 %}<a class="small-button" href="{{ url_for('reports.dashboard', q=q, status=selected_status, category=selected_category, page=page-1) }}">Previous</a>{% endif %}
+    {% if page < pages %}<a class="small-button" href="{{ url_for('reports.dashboard', q=q, status=selected_status, category=selected_category, page=page+1) }}">Next</a>{% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% from 'icons.html' import icon %}
+{% from 'macros.html' import badge, severity %}
+{% block title %}Student portal{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><p class="eyebrow">Student portal</p><h1>{{ 'Campus issues' if tab == 'issues' else 'My reports' }}</h1></div>
+  {% if person %}<a class="button" href="{{ url_for('reports.new_report', student_id=person.id) }}">{{ icon('plus', 17) }} Report a problem</a>{% endif %}
+</div>
+{% if person %}
+<div class="student-context">
+  <div class="worker-name"><span class="avatar">{{ person.name.split()[0][0] }}{{ person.name.split()[-1][0] if person.name.split()|length > 1 else '' }}</span><strong>{{ person.name }}</strong></div>
+  <form method="get" class="student-switch"><label>Sample student<select name="student_id" onchange="this.form.submit()">
+    {% for p in students %}<option value="{{ p.id }}" {% if p.id == person.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select></label><input type="hidden" name="tab" value="{{ tab }}"><noscript><button>Switch</button></noscript></form>
+</div>
+<section class="metrics portal-metrics" aria-label="Your report summary">
+  {% for key, label, glyph in [('active','Active','activity'),('overdue','Overdue','clock'),('resolved','Resolved','check')] %}
+  <div class="metric metric-{{ key }}"><span class="metric-icon">{{ icon(glyph, 20) }}</span><span>{{ label }}</span><strong>{{ counts[key] }}</strong></div>
+  {% endfor %}
+</section>
+{% with student_view=true %}{% include 'community/notice_strip.html' %}{% endwith %}
+<nav class="portal-tabs" aria-label="Student views">
+  <a class="{{ 'selected' if tab == 'reports' }}" href="{{ url_for('portals.student', student_id=person.id) }}">My reports</a>
+  <a class="{{ 'selected' if tab == 'issues' }}" href="{{ url_for('portals.student', student_id=person.id, tab='issues') }}">Campus issues</a>
+</nav>
+<section class="panel">
+  {% if tab == 'issues' %}
+  <div class="panel-heading"><h2>Open campus issues</h2><p>Check existing reports before submitting a duplicate. Upvoting also follows the issue for updates.</p></div>
+  <form method="get" class="filters issue-search">
+    <input type="hidden" name="student_id" value="{{ person.id }}"><input type="hidden" name="tab" value="issues">
+    <label>Search title or location<input name="q" value="{{ q }}" placeholder="For example, Lab 204"></label><button class="secondary">Search</button>
+  </form>
+  <div class="portal-list">
+    {% for r in issues %}
+    <article class="portal-row">
+      <div><a class="report-link" href="{{ url_for('portals.student_detail', report_id=r.id, student_id=person.id) }}">{{ r.title }}</a>
+        <p class="row-meta">#{{ r.id }} · {{ r.location }} · {{ r.upvote_count }} upvotes</p>
+        <div class="row-badges">{{ badge(r) }} {{ severity(r.severity) }}</div></div>
+      {% if r.reporter_id == person.id %}<span class="muted">Your report</span>
+      {% elif r.id in voted %}<span class="badge resolved">Upvoted</span>
+      {% else %}<form method="post" action="{{ url_for('portals.upvote', report_id=r.id) }}"><input type="hidden" name="student_id" value="{{ person.id }}"><button class="secondary">I'm affected too</button></form>{% endif %}
+    </article>
+    {% else %}<div class="empty-state">No open issues match your search.</div>{% endfor %}
+  </div>
+  {% else %}
+  <div class="panel-heading"><h2>Report history</h2><p>Open a report to see its timeline and next steps.</p></div>
+  <div class="portal-list">
+    {% for r in own %}
+    <article class="portal-row">
+      <div><a class="report-link" href="{{ url_for('portals.student_detail', report_id=r.id, student_id=person.id) }}">{{ r.title }}</a>
+        <p class="row-meta">#{{ r.id }} · {{ r.location }} · {{ r.category }}</p>
+        <div class="row-badges">{{ badge(r) }} {{ severity(r.severity) }}
+          <span class="sla {{ 'sla-late' if r.is_overdue else 'sla-closed' if r.status == 'Resolved' }}" {% if r.status != 'Resolved' %}data-deadline="{{ r.deadline.timestamp() }}"{% endif %}>{{ r|sla_label }}</span></div></div>
+      <a class="small-button" href="{{ url_for('portals.student_detail', report_id=r.id, student_id=person.id) }}">View report</a>
+    </article>
+    {% else %}<div class="empty-state">No reports yet. Submit a problem to get started.</div>{% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% else %}<div class="empty-state">No sample students are available. Load the sample data first.</div>{% endif %}
+{% endblock %}

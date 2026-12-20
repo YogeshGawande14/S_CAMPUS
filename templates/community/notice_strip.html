@@ -1,0 +1,7 @@
+{% if notices %}
+<section class="panel notice-strip"><div class="panel-heading heading-split"><div><h2>Campus service notices</h2><p>Current and upcoming disruptions</p></div>
+  <a class="small-button" href="{{ url_for('community.student_notices', student_id=person.id if person else none) if student_view else url_for('community.college_notices') }}">All notices</a></div>
+  {% for n in notices %}<div class="insight-row"><div><strong>{{ n.title }}</strong><small>{{ n.location }} · Expected until {{ n.expected_end_at.strftime('%d %b, %H:%M') }}</small></div>
+    <span class="badge notice-state {{ n.state|lower|replace(' ','-') }}">{{ n.state }}</span></div>{% endfor %}
+</section>
+{% endif %}

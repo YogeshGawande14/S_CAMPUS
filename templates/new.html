@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Report a problem{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Reporting</p><h1>Report a problem</h1></div></div>
+<section class="panel form-panel">
+  <div class="panel-heading"><h2>Problem details</h2><p>Enter the location and describe the issue.</p></div>
+  <form method="post" enctype="multipart/form-data" class="stack">
+    {% if selected_student %}
+    <label>Reported by<input value="{{ selected_student.name }}" readonly><input type="hidden" name="reporter_id" value="{{ selected_student.id }}"></label>
+    {% else %}
+    <label>Reported by<select name="reporter_id" required>
+      <option value="">Select student or admin</option>
+      {% for p in people %}<option value="{{ p.id }}" {% if request.form.get('reporter_id') == p.id|string %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+    </select></label>
+    {% endif %}
+    <label>Problem title<input name="title" maxlength="160" required value="{{ request.form.get('title','') }}" placeholder="Projector cable loose in Lab 204"></label>
+    <div class="form-grid">
+    <label>Location<input name="location" id="report-location" maxlength="160" required value="{{ request.form.get('location','') }}" placeholder="Lab 204" data-similar-url="{{ url_for('reports.similar_reports') }}" data-student-id="{{ selected_student.id if selected_student else '' }}"></label>
+    <label>Category and subcategory<select name="subcategory_id" required>
+      <option value="">Select a subcategory</option>
+      {% for s in subs %}<option value="{{ s.id }}" {% if request.form.get('subcategory_id') == s.id|string %}selected{% endif %}>{{ s.category }} / {{ s.name }}</option>{% endfor %}
+    </select></label>
+    </div>
+    <div id="similar-reports" class="similar-reports" aria-live="polite" hidden></div>
+    <label>Severity<select name="severity" required>
+      {% for s in severities %}<option {% if request.form.get('severity','Medium') == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select></label>
+    <label>Description<textarea name="description" rows="5" required>{{ request.form.get('description','') }}</textarea></label>
+    <label>Photo (optional)<input type="file" name="image" accept=".jpg,.jpeg,.png,.webp"><small>JPG, PNG or WebP, up to 5 MB per request.</small></label>
+    <div class="form-footer"><a class="button secondary" href="{{ url_for('portals.student', student_id=request.args.get('student_id')) if request.args.get('student_id') else url_for('reports.dashboard') }}">Cancel</a><button type="submit">Submit report</button></div>
+  </form>
+</section>
+{% endblock %}

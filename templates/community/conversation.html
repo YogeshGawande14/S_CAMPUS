@@ -1,0 +1,21 @@
+<div class="conversation">
+  <h3>Report conversation</h3>
+  <p class="muted">Share useful details and updates here without creating another report.</p>
+  <div class="message-list">{% for m in messages %}<article class="message-item">
+    <div class="message-meta"><strong>{{ m.author }}</strong><span>{{ m.role }}</span><time>{{ m.created_at.strftime('%d %b %Y, %H:%M') }}</time></div>
+    <p class="multiline">{{ m.message }}</p>
+  </article>{% else %}<p class="muted">No messages yet.</p>{% endfor %}</div>
+  {% if report.status != 'Resolved' %}
+    {% if student_view and (report.reporter_id == person.id or following) %}
+    <form class="stack" method="post" action="{{ url_for('community.student_message', report_id=report.id) }}">
+      <input type="hidden" name="student_id" value="{{ person.id }}"><label>Add a message<textarea name="message" maxlength="2000" rows="3" required></textarea></label><button>Post message</button>
+    </form>
+    {% elif not student_view %}
+    <form class="stack" method="post" action="{{ url_for('community.team_message', report_id=report.id) }}">
+      <label>Posting as<select name="author_id" required><option value="">Choose a team member</option>
+        {% for a in team_authors %}<option value="{{ a.id }}">{{ a.name }} · {{ a.role }}</option>{% endfor %}</select></label>
+      <label>Add a message<textarea name="message" maxlength="2000" rows="3" required></textarea></label><button>Post message</button>
+    </form>
+    {% else %}<p class="muted">Upvote this issue to join the conversation.</p>{% endif %}
+  {% else %}<p class="muted">This conversation is closed because the report is resolved.</p>{% endif %}
+</div>

@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import badge, severity %}
+{% from 'icons.html' import icon %}
+{% block title %}Report #{{ report.id }}{% endblock %}
+{% block content %}
+<div id="report-detail">
+<div class="page-heading"><div><p class="eyebrow">Report #{{ report.id }}</p><h1>{{ report.title }}</h1></div><div>{{ badge(report) }}</div></div>
+<div class="detail-grid">
+  <section class="panel">
+    <h2>Problem details</h2>
+    <dl class="facts">
+      <div><dt>Location</dt><dd>{{ report.location }}</dd></div>
+      <div><dt>Category</dt><dd>{{ report.category }} / {{ report.subcategory }}</dd></div>
+      <div><dt>Severity</dt><dd>{{ severity(report.severity) }}</dd></div>
+      <div><dt>Reported by</dt><dd>{{ report.reporter }}</dd></div>
+      <div><dt>Deadline</dt><dd>{{ report.deadline.strftime('%d %b %Y, %H:%M') }} <span class="sla {{ 'sla-late' if report.is_overdue else '' }}" {% if report.status != 'Resolved' %}data-deadline="{{ report.deadline.timestamp() }}"{% endif %}>{{ report|sla_label }}</span></dd></div>
+      <div><dt>Worker</dt><dd>{{ report.worker or 'Unassigned' }}</dd></div>
+      <div><dt>Affected reports</dt><dd>{{ report.upvote_count }} upvotes</dd></div>
+    </dl>
+    <h3>Description</h3><p class="multiline">{{ report.description }}</p>
+    <h3>Photos</h3>
+    <div class="photo-grid">
+      {% for kind in ['Before','After'] %}
+      <div><h4>{{ kind }}</h4>
+        {% for img in images if img.photo_kind == kind %}
+        <a href="{{ url_for('reports.uploaded_image', filename=img.filename) }}"><img class="report-image" src="{{ url_for('reports.uploaded_image', filename=img.filename) }}" alt="{{ kind }} repair photo"></a>
+        {% else %}<div class="photo-empty">{{ icon('image', 22) }}<small>No {{ kind|lower }} photo added</small></div>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <form class="photo-form" method="post" enctype="multipart/form-data" action="{{ url_for('reports.add_photo', report_id=report.id) }}">
+      <label>Photo type<select name="photo_kind"><option>Before</option><option>After</option></select></label>
+      <label>Image<input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" required></label>
+      <button class="secondary">Add photo</button>
+    </form>
+    {% if report.progress_note %}<h3>Latest worker update</h3><p>{{ report.progress_note }}</p>{% endif %}
+    {% if report.completed_at %}<p>Worker marked the task complete.</p>{% endif %}
+    {% if escalations %}<h3>Escalation</h3>
+      {% for e in escalations %}<p>{{ e.reason }}</p>{% if e.authority_note %}<p><strong>Authority review</strong> {{ e.authority_note }}</p>{% endif %}{% endfor %}
+    {% endif %}
+    <h3>Activity timeline</h3>
+    <ol class="timeline">{% for h in history %}<li><strong>{{ h.status }}</strong> · {{ h.note }}<small>{{ h.created_at.strftime('%d %b %Y, %H:%M') }}</small></li>{% endfor %}</ol>
+    {% with student_view=false %}{% include 'community/conversation.html' %}{% endwith %}
+  </section>
+  <aside class="panel actions">
+    <h2>Workflow actions</h2>
+    {% if report.status != 'Resolved' %}
+      <form class="stack" method="post" action="{{ url_for('reports.categorize', report_id=report.id) }}">
+        <h3>Classification</h3>
+        <label>Category and subcategory<select name="subcategory_id">
+          {% for s in subs %}<option value="{{ s.id }}" {% if s.id == report.subcategory_id %}selected{% endif %}>{{ s.category }} / {{ s.name }}</option>{% endfor %}
+        </select></label>
+        <label>Severity<select name="severity">
+          {% for s in severities %}<option {% if s == report.severity %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select></label>
+        <button class="secondary">Update classification</button>
+      </form>
+      <form class="stack" method="post" action="{{ url_for('reports.assign', report_id=report.id) }}">
+        <h3>Assign worker</h3>
+        <label>Worker<select name="worker_id" required><option value="">Select worker</option>
+          {% for w in workers %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+        </select></label><button>Assign</button>
+      </form>
+      {% if report.assignment_id %}
+      <form class="stack" method="post" action="{{ url_for('reports.progress', report_id=report.id) }}">
+        <h3>Worker progress</h3>
+        <label>Update<textarea name="note" required rows="3"></textarea></label>
+        <label class="check"><input type="checkbox" name="completed"> Task completed</label>
+        <button>Save progress</button>
+      </form>
+      {% endif %}
+      {% if report.is_overdue and report.status != 'Escalated' %}
+      <form id="escalation" class="stack" method="post" action="{{ url_for('reports.escalate', report_id=report.id) }}">
+        <h3>Contact Higher Authority</h3>
+        <label>Reason<textarea name="reason" required rows="3"></textarea></label>
+        <button class="secondary">Send escalation</button>
+      </form>
+      {% endif %}
+      {% if report.status == 'Escalated' %}
+      <form class="stack" method="post" action="{{ url_for('reports.review', report_id=report.id) }}">
+        <h3>Authority review</h3>
+        <label>Review note<textarea name="note" required rows="3"></textarea></label>
+        <button>Save review</button>
+      </form>
+      {% endif %}
+      <form method="post" action="{{ url_for('reports.resolve', report_id=report.id) }}" data-confirm="Mark this report resolved?">
+        <h3>Resolution</h3><button>Mark resolved</button>
+      </form>
+    {% else %}
+      <p>This report has been resolved.</p>
+      <form class="stack" method="post" action="{{ url_for('reports.rate', report_id=report.id) }}">
+        <h3>Rate the resolution</h3>
+        <fieldset class="stars"><legend>Rating</legend>
+          {% for n in range(1,6) %}<label><input type="radio" name="rating" value="{{ n }}" required {% if report.rating == n %}checked{% endif %}><span>{{ n }} {{ icon('star', 14) }}</span></label>{% endfor %}
+        </fieldset>
+        <label>Comment (optional)<textarea name="rating_note" rows="3">{{ report.rating_note or '' }}</textarea></label>
+        <button>Save rating</button>
+      </form>
+    {% endif %}
+  </aside>
+</div>
+</div>
+{% endblock %}

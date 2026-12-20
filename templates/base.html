@@ -1,0 +1,89 @@
+{% from 'icons.html' import icon %}
+{% set student_mode = request.path.startswith('/student') or (request.endpoint == 'reports.new_report' and request.args.get('student_id')) %}
+{% set preview_id = student_nav_id|default(request.args.get('student_id')) %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Workspace{% endblock %} | CampusDesk</title>
+  <script>
+    try {
+      if (!sessionStorage.getItem('campusSplashSeen')) {
+        document.documentElement.classList.add('show-splash');
+        sessionStorage.setItem('campusSplashSeen', '1');
+        window.setTimeout(function () { document.documentElement.classList.remove('show-splash'); }, 4000);
+      }
+    } catch (error) {}
+  </script>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/campusdesk-mark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portal.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/portals.css') }}">
+  <script defer src="{{ url_for('static', filename='js/portal.js') }}"></script>
+</head>
+<body>
+  <div class="splash" aria-hidden="true">
+    <div class="splash-content">
+      <div class="splash-logo"><img src="{{ url_for('static', filename='img/campusdesk-mark.svg') }}" alt=""></div>
+      <p class="splash-brand">CampusDesk</p>
+      <h1>Campus Issue &amp; Maintenance Management</h1>
+      <div class="splash-progress"><span></span></div>
+    </div>
+  </div>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="app-shell">
+    <button class="sidebar-backdrop" type="button" aria-label="Close navigation" data-close-nav></button>
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="{{ url_for('portals.choose') }}">
+        <img src="{{ url_for('static', filename='img/campusdesk-mark.svg') }}" alt="">
+        <span><strong>CampusDesk</strong><small>Issue &amp; Maintenance</small></span>
+      </a>
+      <nav class="side-nav" aria-label="Main navigation">
+        <p class="nav-label">Portals</p>
+        <a class="side-link {% if request.endpoint == 'portals.choose' %}active{% endif %}" href="{{ url_for('portals.choose') }}">{{ icon('dashboard') }}<span>Choose portal</span></a>
+        {% if student_mode %}
+        <p class="nav-label">Student workspace</p>
+        <a class="side-link {% if request.endpoint in ['portals.student','portals.student_detail'] and request.args.get('tab','reports') == 'reports' %}active{% endif %}" href="{{ url_for('portals.student', student_id=preview_id) }}">{{ icon('list') }}<span>My reports</span></a>
+        <a class="side-link {% if request.args.get('tab') == 'issues' %}active{% endif %}" href="{{ url_for('portals.student', student_id=preview_id, tab='issues') }}">{{ icon('activity') }}<span>Campus issues</span></a>
+        <a class="side-link {% if request.endpoint == 'portals.followed' %}active{% endif %}" href="{{ url_for('portals.followed', student_id=preview_id) }}">{{ icon('bookmark') }}<span>Followed issues</span></a>
+        <a class="side-link {% if request.endpoint == 'portals.notifications' %}active{% endif %}" href="{{ url_for('portals.notifications', student_id=preview_id) }}">{{ icon('bell') }}<span>Notifications</span>{% if unread_count %}<span class="nav-count">{{ unread_count }}</span>{% endif %}</a>
+        <a class="side-link {% if request.endpoint == 'community.student_notices' %}active{% endif %}" href="{{ url_for('community.student_notices', student_id=preview_id) }}">{{ icon('activity') }}<span>Service notices</span></a>
+        <a class="side-link {% if request.endpoint == 'reports.new_report' %}active{% endif %}" href="{{ url_for('reports.new_report', student_id=preview_id) }}">{{ icon('plus') }}<span>Report a problem</span></a>
+        {% elif request.endpoint != 'portals.choose' %}
+        <a class="side-link {% if request.endpoint == 'portals.college' %}active{% endif %}" href="{{ url_for('portals.college') }}">{{ icon('user') }}<span>College overview</span></a>
+        <a class="side-link {% if request.endpoint in ['community.college_notices','community.notice_form'] %}active{% endif %}" href="{{ url_for('community.college_notices') }}">{{ icon('activity') }}<span>Service notices</span></a>
+        <p class="nav-label">Workspace</p>
+        {% for endpoint, label, glyph in [('reports.dashboard','Dashboard','dashboard'),('reports.new_report','Report a problem','plus'),('reports.tracking','Report tracking','list')] %}
+        <a href="{{ url_for(endpoint) }}" class="side-link {% if request.endpoint == endpoint and not request.args.get('status') %}active{% endif %}" {% if request.endpoint == endpoint and not request.args.get('status') %}aria-current="page"{% endif %}>{{ icon(glyph) }}<span>{{ label }}</span></a>
+        {% endfor %}
+        <p class="nav-label">Operations</p>
+        <a href="{{ url_for('reports.worker_tasks') }}" class="side-link {% if request.endpoint == 'reports.worker_tasks' %}active{% endif %}">{{ icon('tools') }}<span>Worker tasks</span></a>
+        <a href="{{ url_for('reports.dashboard', status='Escalated') }}" class="side-link {% if request.endpoint == 'reports.dashboard' and request.args.get('status') == 'Escalated' %}active{% endif %}">{{ icon('alert') }}<span>Escalations</span></a>
+        {% endif %}
+      </nav>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle icon-button" type="button" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">{{ icon('menu') }}</button>
+          <span class="topbar-title">{{ 'Student portal' if student_mode else 'College portal' if request.endpoint == 'portals.college' else 'Campus workspace' }}</span>
+        </div>
+        <div class="topbar-right">
+          {% if student_mode and preview_id %}<a class="inbox-button" href="{{ url_for('portals.notifications', student_id=preview_id) }}" aria-label="Notifications, {{ unread_count }} unread">{{ icon('bell', 19) }}{% if unread_count %}<span>{{ unread_count }}</span>{% endif %}</a>{% endif %}
+          <span class="access-label"><span></span>Unrestricted preview</span>
+        </div>
+      </header>
+      <main class="main-content" id="main-content">
+        {% if notice %}<div class="notice" role="status" data-toast>{{ notice }}</div>{% endif %}
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="workspace-footer">© 2026 CampusDesk · All rights reserved</footer>
+    </div>
+  </div>
+  <dialog class="report-drawer" id="report-drawer" aria-label="Report details">
+    <div class="drawer-bar"><strong>Report details</strong><button class="icon-button" type="button" data-close-drawer aria-label="Close report details">{{ icon('close') }}</button></div>
+    <div class="drawer-content"></div>
+  </dialog>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
