@@ -5,20 +5,20 @@
 <div class="page-heading">
   <div><p class="eyebrow">Campus workspace</p><h1>Choose a portal</h1></div>
 </div>
-<p class="portal-intro">Choose a workspace to explore reports and manage campus issues.</p>
+<p class="portal-intro">Sign in to open your authorized campus workspace, or register a student account or college.</p>
 <div class="portal-choice-grid">
-  <a class="panel portal-choice" href="{{ url_for('portals.student') }}">
+  <a class="panel portal-choice" href="{{ url_for('auth.login') }}">
     <span class="portal-choice-icon">{{ icon('user', 25) }}</span>
     <h2>Student portal</h2>
     <p>Report problems, track progress and support open campus issues.</p>
-    <span class="portal-choice-link">Open student portal {{ icon('arrow', 17) }}</span>
+    <span class="portal-choice-link">Sign in {{ icon('arrow', 17) }}</span>
   </a>
-  <a class="panel portal-choice" href="{{ url_for('portals.college') }}">
+  <a class="panel portal-choice" href="{{ url_for('auth.college_register') }}">
     <span class="portal-choice-icon college-icon">{{ icon('dashboard', 25) }}</span>
     <h2>College admin portal</h2>
     <p>Review the priority queue, assign workers and monitor service deadlines.</p>
-    <span class="portal-choice-link">Open college portal {{ icon('arrow', 17) }}</span>
+    <span class="portal-choice-link">Register college {{ icon('arrow', 17) }}</span>
   </a>
 </div>
-<div class="preview-note">These workspaces use shared sample data. Anyone with access to this app can switch between them.</div>
+<div class="preview-note"><a href="{{ url_for('auth.student_register') }}">Student registration</a> · <a href="{{ url_for('auth.login') }}">Sign in</a></div>
 {% endblock %}

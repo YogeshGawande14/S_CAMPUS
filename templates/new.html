@@ -5,8 +5,9 @@
 <section class="panel form-panel">
   <div class="panel-heading"><h2>Problem details</h2><p>Enter the location and describe the issue.</p></div>
   <form method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if selected_student %}
-    <label>Reported by<input value="{{ selected_student.name }}" readonly><input type="hidden" name="reporter_id" value="{{ selected_student.id }}"></label>
+    <label>Reported by<input value="{{ selected_student.name }}" readonly></label>
     {% else %}
     <label>Reported by<select name="reporter_id" required>
       <option value="">Select student or admin</option>

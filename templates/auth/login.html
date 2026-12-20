@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<section class="panel form-panel auth-panel">
+  <div class="panel-heading">
+    <img id="login-college-logo" class="college-logo" src="{{ url_for('static', filename='img/campusdesk-mark.svg') }}" alt="CampusDesk">
+    <h1>Sign in</h1><p id="login-college-name">CampusDesk</p><p>Access your campus workspace.</p>
+  </div>
+  {% if request.args.get('verified') %}<p class="notice">Email verified. Your student account remains pending until approved.</p>{% endif %}
+  {% if request.args.get('registered') %}<p class="notice">College registered. Sign in with your administrator account.</p>{% endif %}
+  {% if request.args.get('reset') %}<p class="notice">Password updated. Sign in with your new password.</p>{% endif %}
+  {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+  {% if error and request.form.get('email') %}<p><a href="{{ url_for('auth.verify_email', email=request.form.get('email')) }}">Verify or resend your email code</a></p>{% endif %}
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>College (optional)
+      <select id="college-selector">
+        <option value="" data-logo="{{ url_for('static', filename='img/campusdesk-mark.svg') }}">Select your college</option>
+        {% for college in colleges %}
+        <option data-logo="{{ url_for('static', filename=college.logo_path) if college.logo_path else url_for('static', filename='img/campusdesk-mark.svg') }}" data-name="{{ college.college_name }}">{{ college.college_name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Email<input type="email" name="email" maxlength="254" autocomplete="username" required value="{{ request.form.get('email','') }}"></label>
+    <label>Password<input type="password" name="password" autocomplete="current-password" required></label>
+    <button type="submit">Sign in</button>
+  </form>
+  <p><a href="{{ url_for('auth.forgot_password') }}">Forgot your password?</a></p>
+  <p>Student? <a href="{{ url_for('auth.student_register') }}">Create an account</a>.</p>
+  <p>Register a college? <a href="{{ url_for('auth.college_register') }}">College registration</a>.</p>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById('college-selector').addEventListener('change', function () {
+    var option = this.options[this.selectedIndex];
+    var image = document.getElementById('login-college-logo');
+    image.src = option.dataset.logo;
+    image.alt = option.dataset.name || 'CampusDesk';
+    document.getElementById('login-college-name').textContent = option.dataset.name || 'CampusDesk';
+  });
+</script>
+{% endblock %}

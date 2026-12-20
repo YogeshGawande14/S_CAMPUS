@@ -13,3 +13,5 @@ archive/
 .pytest_cache/
 uploads/*
 !uploads/.gitkeep
+static/uploads/college_logos/*
+!static/uploads/college_logos/.gitkeep

@@ -21,15 +21,72 @@ CREATE TABLE statuses (
 	UNIQUE (name)
 );
 
+CREATE TABLE colleges (
+	id INTEGER NOT NULL AUTO_INCREMENT,
+	college_name VARCHAR(160) NOT NULL,
+	college_code VARCHAR(30) NOT NULL,
+	official_email VARCHAR(254) NOT NULL,
+	phone VARCHAR(30),
+	address VARCHAR(1000),
+	logo_path VARCHAR(255),
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+	PRIMARY KEY (id),
+	UNIQUE (college_code),
+	UNIQUE (official_email)
+);
+
 CREATE TABLE users (
 	id INTEGER NOT NULL AUTO_INCREMENT, 
 	role_id INTEGER NOT NULL, 
 	name VARCHAR(100) NOT NULL, 
 	email VARCHAR(254) NOT NULL, 
 	phone VARCHAR(20), 
+	college_id INTEGER,
+	full_name VARCHAR(100),
+	password_hash VARCHAR(255),
+	role ENUM('STUDENT','ADMIN','WORKER','HIGHER_AUTHORITY') NOT NULL DEFAULT 'STUDENT',
+	roll_no VARCHAR(60),
+	student_class VARCHAR(100),
+	is_email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+	approval_status ENUM('PENDING','APPROVED','REJECTED','SUSPENDED') NOT NULL DEFAULT 'PENDING',
+	rejection_reason TEXT,
+	failed_login_attempts INTEGER NOT NULL DEFAULT 0,
+	locked_until DATETIME,
+	last_login_at DATETIME,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 	PRIMARY KEY (id), 
 	FOREIGN KEY(role_id) REFERENCES roles (id), 
+	FOREIGN KEY(college_id) REFERENCES colleges (id),
+	UNIQUE (college_id, roll_no),
 	UNIQUE (email)
+);
+
+CREATE TABLE auth_tokens (
+	id BIGINT NOT NULL AUTO_INCREMENT,
+	user_id INTEGER NOT NULL,
+	token_hash CHAR(64) NOT NULL,
+	purpose ENUM('EMAIL_VERIFY','PASSWORD_RESET') NOT NULL,
+	expires_at DATETIME NOT NULL,
+	used_at DATETIME,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (id),
+	INDEX ix_auth_tokens_user_purpose (user_id, purpose),
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE TABLE auth_audit_logs (
+	id BIGINT NOT NULL AUTO_INCREMENT,
+	user_id INTEGER,
+	email_attempted VARCHAR(254),
+	action VARCHAR(64) NOT NULL,
+	ip_address VARCHAR(45),
+	user_agent VARCHAR(512),
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	PRIMARY KEY (id),
+	INDEX ix_auth_audit_user_created (user_id, created_at),
+	FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE SET NULL
 );
 
 CREATE TABLE subcategories (

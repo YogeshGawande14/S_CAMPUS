@@ -28,11 +28,12 @@
       </div>
       {% endfor %}
     </div>
-    <form class="photo-form" method="post" enctype="multipart/form-data" action="{{ url_for('reports.add_photo', report_id=report.id) }}">
+    {% if current_user.role in ['ADMIN','WORKER'] %}<form class="photo-form" method="post" enctype="multipart/form-data" action="{{ url_for('reports.add_photo', report_id=report.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>Photo type<select name="photo_kind"><option>Before</option><option>After</option></select></label>
       <label>Image<input type="file" name="photo" accept=".jpg,.jpeg,.png,.webp" required></label>
       <button class="secondary">Add photo</button>
-    </form>
+    </form>{% endif %}
     {% if report.progress_note %}<h3>Latest worker update</h3><p>{{ report.progress_note }}</p>{% endif %}
     {% if report.completed_at %}<p>Worker marked the task complete.</p>{% endif %}
     {% if escalations %}<h3>Escalation</h3>
@@ -45,7 +46,9 @@
   <aside class="panel actions">
     <h2>Workflow actions</h2>
     {% if report.status != 'Resolved' %}
+      {% if current_user.role == 'ADMIN' %}
       <form class="stack" method="post" action="{{ url_for('reports.categorize', report_id=report.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <h3>Classification</h3>
         <label>Category and subcategory<select name="subcategory_id">
           {% for s in subs %}<option value="{{ s.id }}" {% if s.id == report.subcategory_id %}selected{% endif %}>{{ s.category }} / {{ s.name }}</option>{% endfor %}
@@ -56,39 +59,40 @@
         <button class="secondary">Update classification</button>
       </form>
       <form class="stack" method="post" action="{{ url_for('reports.assign', report_id=report.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <h3>Assign worker</h3>
         <label>Worker<select name="worker_id" required><option value="">Select worker</option>
           {% for w in workers %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
         </select></label><button>Assign</button>
       </form>
-      {% if report.assignment_id %}
+      {% endif %}
+      {% if current_user.role == 'WORKER' and report.assignment_id %}
       <form class="stack" method="post" action="{{ url_for('reports.progress', report_id=report.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <h3>Worker progress</h3>
         <label>Update<textarea name="note" required rows="3"></textarea></label>
         <label class="check"><input type="checkbox" name="completed"> Task completed</label>
         <button>Save progress</button>
       </form>
       {% endif %}
-      {% if report.is_overdue and report.status != 'Escalated' %}
-      <form id="escalation" class="stack" method="post" action="{{ url_for('reports.escalate', report_id=report.id) }}">
-        <h3>Contact Higher Authority</h3>
-        <label>Reason<textarea name="reason" required rows="3"></textarea></label>
-        <button class="secondary">Send escalation</button>
-      </form>
-      {% endif %}
-      {% if report.status == 'Escalated' %}
+      {% if current_user.role == 'HIGHER_AUTHORITY' and report.status == 'Escalated' %}
       <form class="stack" method="post" action="{{ url_for('reports.review', report_id=report.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <h3>Authority review</h3>
         <label>Review note<textarea name="note" required rows="3"></textarea></label>
         <button>Save review</button>
       </form>
       {% endif %}
-      <form method="post" action="{{ url_for('reports.resolve', report_id=report.id) }}" data-confirm="Mark this report resolved?">
+      {% endif %}
+      {% if current_user.role == 'ADMIN' %}<form method="post" action="{{ url_for('reports.resolve', report_id=report.id) }}" data-confirm="Mark this report resolved?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <h3>Resolution</h3><button>Mark resolved</button>
-      </form>
+      </form>{% endif %}
     {% else %}
       <p>This report has been resolved.</p>
+      {% if current_user.role == 'ADMIN' %}
       <form class="stack" method="post" action="{{ url_for('reports.rate', report_id=report.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <h3>Rate the resolution</h3>
         <fieldset class="stars"><legend>Rating</legend>
           {% for n in range(1,6) %}<label><input type="radio" name="rating" value="{{ n }}" required {% if report.rating == n %}checked{% endif %}><span>{{ n }} {{ icon('star', 14) }}</span></label>{% endfor %}
@@ -96,6 +100,7 @@
         <label>Comment (optional)<textarea name="rating_note" rows="3">{{ report.rating_note or '' }}</textarea></label>
         <button>Save rating</button>
       </form>
+      {% endif %}
     {% endif %}
   </aside>
 </div>

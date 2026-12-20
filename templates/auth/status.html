@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Account status{% endblock %}
+{% block content %}
+<section class="panel form-panel auth-panel">
+  <div class="panel-heading"><h1>Account status</h1>
+    {% if account %}
+      <p>{{ account.full_name }} — {{ account.approval_status|title }}</p>
+      {% if not account.is_email_verified %}<p>Verify your email before approval can proceed.</p>{% endif %}
+      {% if account.approval_status == 'PENDING' %}<p>Your account is awaiting college administrator approval.</p>{% endif %}
+      {% if account.approval_status == 'REJECTED' %}<p>Reason: {{ account.rejection_reason or 'No reason provided.' }}</p>{% endif %}
+      {% if account.approval_status == 'SUSPENDED' %}<p>Your account is suspended. Contact your college administrator.</p>{% endif %}
+    {% else %}<p>Sign in to view your account status.</p>{% endif %}
+  </div>
+  <a class="button" href="{{ url_for('auth.login') }}">Return to sign in</a>
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% from 'macros.html' import badge %}
+{% block title %}Overdue problems{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">Higher authority</p><h1>Overdue and escalated problems</h1></div></div>
+<section class="panel"><div class="portal-list">
+  {% for report in reports %}<article class="portal-row"><div>
+    <a class="report-link" href="{{ url_for('reports.detail', report_id=report.id) }}">{{ report.title }}</a>
+    <p class="row-meta">#{{ report.id }} · {{ report.location }} · {{ report.reporter }}</p>{{ badge(report) }}
+  </div><a class="small-button" href="{{ url_for('reports.detail', report_id=report.id) }}">Review</a></article>
+  {% else %}<p class="empty-state">No escalated reports are awaiting review.</p>{% endfor %}
+</div></section>
+{% endblock %}

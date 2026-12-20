@@ -23,7 +23,7 @@
     <p class="row-meta">Posted by {{ n.author }}{% if n.ended_at %} · Closed {{ n.ended_at.strftime('%d %b %Y, %H:%M') }}{% endif %}</p>
     {% if not student_view and not ended %}<div class="heading-actions notice-actions">
       <a class="small-button" href="{{ url_for('community.notice_form', notice_id=n.id) }}">Edit notice</a>
-      <form method="post" action="{{ url_for('community.end_notice', notice_id=n.id) }}" data-confirm="Close this notice?"><button class="small-button">Close notice</button></form>
+      <form method="post" action="{{ url_for('community.end_notice', notice_id=n.id) }}" data-confirm="Close this notice?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="small-button">Close notice</button></form>
     </div>{% endif %}
   </article>{% else %}<div class="empty-state">{{ 'No past notices.' if ended else 'No current or upcoming service notices.' }}</div>{% endfor %}
 </div>

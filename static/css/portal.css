@@ -126,6 +126,10 @@ textarea { resize: vertical; }
 .stack { display: grid; gap: 13px; }
 .stack > button { justify-self: start; }
 .form-panel { max-width: 740px; }
+.auth-panel { max-width: 560px; margin-inline: auto; }
+.auth-panel .panel-heading { text-align: center; }
+.college-logo { width: 72px; height: 72px; object-fit: contain; border-radius: 12px; }
+.brand .college-logo { width: 38px; height: 38px; }
 .panel-heading { margin-bottom: 19px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .panel-heading h2 { margin-bottom: 3px; }
 .panel-heading p { margin: 0; color: var(--muted); font-size: 13px; }
